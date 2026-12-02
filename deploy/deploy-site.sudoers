@@ -1,0 +1,2 @@
+# /etc/sudoers.d/deploy-site — пользователю deploy можно ровно одну команду от root
+deploy ALL=(root) NOPASSWD: /usr/local/bin/deploy-site.sh

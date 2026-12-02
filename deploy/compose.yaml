@@ -1,0 +1,18 @@
+# /opt/site/compose.yaml — сайт из готового образа в GHCR.
+# Какой образ крутится, решает одна строка в /opt/site/.env: TAG=<SHA коммита>.
+name: site
+
+services:
+  site:
+    image: ghcr.io/13orisov/site:${TAG:?TAG не задан, смотри /opt/site/.env}
+    ports:
+      - "127.0.0.1:8080:80"   # снаружи не видно, ходит только nginx на хосте
+    restart: unless-stopped
+
+# Подсеть закреплена: realip.conf в образе доверяет только 172.18.0.0/16.
+# Отдай Docker выбрать подсеть сам, и настоящий IP посетителя потеряется.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.18.0.0/16
