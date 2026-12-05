@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+# Прогоны одной ветки идут по очереди: старый коммит не задеплоится поверх нового
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -34,6 +39,7 @@ jobs:
       - name: Build image
         run: |
           docker build --pull \
+            --build-arg GIT_SHA=${{ github.sha }} \
             --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
             -t site:${{ github.sha }} site
 
@@ -46,6 +52,7 @@ jobs:
           test "$code" = "200"
           curl -fsS http://127.0.0.1:8080 -o page.html
           grep -qF "borisov-devops.ru" page.html
+          test "$(curl -fsS http://127.0.0.1:8080/version.txt)" = "${{ github.sha }}"
           echo "Smoke test passed"
 
       - name: Scan image (Trivy)
@@ -74,3 +81,67 @@ jobs:
       - name: Container logs
         if: always()
         run: docker logs site || true
+
+  deploy:
+    # Только после зелёной сборки и только с main
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Секреты окружения production видит только эта задача и только с ветки main
+    environment:
+      name: production
+      url: https://borisov-devops.ru
+    # Токен GitHub этой задаче не нужен совсем
+    permissions: {}
+    steps:
+      - name: Prepare SSH key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          echo "Ключ CI и ключ сервера (отпечатки — не секрет):"
+          ssh-keygen -lf ~/.ssh/deploy_key
+          ssh-keygen -lf ~/.ssh/known_hosts
+
+      - name: Deploy over SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          rc=0
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+            "deploy@$DEPLOY_HOST" "$GITHUB_SHA" || rc=$?
+          case "$rc" in
+            0) echo "Сервер переключён на $GITHUB_SHA" ;;
+            1) echo "::error::Новая версия не прошла проверку, сервер откатился на старую" ;;
+            2) echo "::error::Сервер не принял аргумент: нужен SHA из 40 символов" ;;
+            3) echo "::error::На сервере идёт другой деплой, перезапусти задачу через минуту" ;;
+            4) echo "::error::Образа $GITHUB_SHA нет в реестре" ;;
+            5) echo "::error::АВАРИЯ: откат не помог, сайт может лежать, нужен человек" ;;
+            255) echo "::error::SSH не подключился: проверь секреты DEPLOY_* и порт 22" ;;
+            *) echo "::error::Неожиданный код выхода: $rc" ;;
+          esac
+          exit "$rc"
+
+      - name: Check from outside
+        run: |
+          for i in 1 2 3 4 5; do
+            live=$(curl -fsS --max-time 10 https://borisov-devops.ru/version.txt || true)
+            if [ "$live" = "$GITHUB_SHA" ]; then
+              echo "Снаружи отдаётся $live"
+              exit 0
+            fi
+            echo "Попытка $i: снаружи '$live', жду $GITHUB_SHA"
+            sleep 5
+          done
+          echo "::error::Снаружи отдаётся не та версия"
+          exit 1
+
+      - name: Remove key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
