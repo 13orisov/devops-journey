@@ -1,0 +1,32 @@
+# /opt/monitoring/compose.yaml — мониторинг сервера и сайта.
+# Все сервисы в сети хоста и слушают только 127.0.0.1:
+# снаружи не видно ничего, смотреть — через SSH-туннель.
+# Новые сервисы дописываются в конец файла.
+name: monitoring
+
+services:
+  prometheus:
+    image: quay.io/prometheus/prometheus:v3.16.0
+    container_name: prometheus
+    network_mode: host
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.listen-address=127.0.0.1:9090
+    volumes:
+      - ./prometheus:/etc/prometheus:ro       # папкой, а не файлом
+      - ./data/prometheus:/prometheus
+
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.13.1
+    container_name: node-exporter
+    network_mode: host
+    pid: host
+    restart: unless-stopped
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=127.0.0.1:9100
+    volumes:
+      - /:/host:ro,rslave                     # весь диск хоста, только чтение
