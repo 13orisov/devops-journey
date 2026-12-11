@@ -41,3 +41,18 @@ services:
       - --web.listen-address=127.0.0.1:9115
     volumes:
       - ./blackbox:/etc/blackbox:ro
+
+  alertmanager:
+    image: quay.io/prometheus/alertmanager:v0.35.0
+    container_name: alertmanager
+    network_mode: host
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --web.listen-address=127.0.0.1:9093
+      - --cluster.listen-address=             # пусто = без кластера и без порта 9094
+    volumes:
+      - ./alertmanager:/etc/alertmanager:ro
+      - ./secrets/smtp_password:/run/secrets/smtp_password:ro
+      - ./data/alertmanager:/alertmanager
