@@ -1,0 +1,18 @@
+# blackbox_exporter: как именно проверять сайт
+modules:
+  http_2xx:                       # сайт по IPv4
+    prober: http
+    timeout: 5s
+    http:
+      preferred_ip_protocol: ip4
+      ip_protocol_fallback: false
+      fail_if_not_ssl: true       # ответ без HTTPS считаем провалом
+      # valid_status_codes не задан: годится любой 2xx
+
+  http_2xx_ipv6:                  # тот же сайт строго по IPv6
+    prober: http
+    timeout: 5s
+    http:
+      preferred_ip_protocol: ip6
+      ip_protocol_fallback: false
+      fail_if_not_ssl: true

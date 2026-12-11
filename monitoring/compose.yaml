@@ -30,3 +30,14 @@ services:
       - --web.listen-address=127.0.0.1:9100
     volumes:
       - /:/host:ro,rslave                     # весь диск хоста, только чтение
+
+  blackbox:
+    image: quay.io/prometheus/blackbox-exporter:v0.29.1
+    container_name: blackbox
+    network_mode: host
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/blackbox/blackbox.yml
+      - --web.listen-address=127.0.0.1:9115
+    volumes:
+      - ./blackbox:/etc/blackbox:ro
