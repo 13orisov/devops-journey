@@ -227,7 +227,7 @@
     <h1>Алексей Борисов</h1>
     <p class="lead">Системный администратор. Перехожу в&nbsp;DevOps, следующая цель&nbsp;— DevSecOps.</p>
     <p>Учусь на&nbsp;собственном сервере и&nbsp;в&nbsp;открытую: маршрут из&nbsp;десяти этапов, по&nbsp;каждому&nbsp;— журнал в&nbsp;публичном репозитории, включая то, что сломалось, и&nbsp;как я&nbsp;это чинил.</p>
-    <a class="nowline" href="#route"><span class="pip" aria-hidden="true"></span><span>Сейчас: этап 5 из&nbsp;10, мониторинг</span></a>
+    <a class="nowline" href="#route"><span class="pip" aria-hidden="true"></span><span>Сейчас: этап 6 из&nbsp;10, Ansible</span></a>
     <div class="actions">
       <a class="btn btn-main" href="https://github.com/13orisov/devops-journey">Открыть репозиторий</a>
       <a class="btn btn-alt" href="https://t.me/younglexus">Написать в Telegram</a>
@@ -291,22 +291,29 @@
         </ul>
       </li>
 
-      <li class="stop now" aria-current="step">
+      <li class="stop done">
         <span class="dot" aria-hidden="true"></span>
         <h3>Мониторинг</h3>
-        <p class="meta"><span class="badge">Вы здесь</span>Prometheus, blackbox и Alertmanager, декабрь</p>
-        <ul class="check">
-          <li class="ok">Prometheus и node-exporter: метрики сервера. Всё слушает только 127.0.0.1, смотрю через SSH-туннель<span class="sr-only"> — готово</span></li>
-          <li class="ok">blackbox: сайт глазами посетителя, по IPv4 и IPv6 отдельно, и сколько дней осталось сертификату<span class="sr-only"> — готово</span></li>
-          <li>Алерты на почту через Alertmanager, правила с юнит-тестами<span class="sr-only"> — в работе</span></li>
-          <li>Учения: уронить сайт и получить письмо<span class="sr-only"> — в работе</span></li>
+        <p class="meta">Пройдено, декабрь</p>
+        <ul class="facts">
+          <li>Prometheus и node-exporter: метрики сервера. Всё слушает только 127.0.0.1, смотрю через SSH-туннель.</li>
+          <li>blackbox открывает сайт так, как его открывает посетитель: по IPv4 и IPv6 отдельно, и считает, сколько дней осталось сертификату.</li>
+          <li>Alertmanager шлёт письмо, если сайт не отвечает, сертификат скоро истечёт, кончается диск или сервис перестал отдавать метрики. Правила покрыты юнит-тестами.</li>
+          <li>Учения: уронил сайт — письмо пришло меньше чем через 2 минуты, поднял — пришло «починилось».</li>
+          <li>Конфиги мониторинга попали в ночной бэкап, а база метрик — нет: tar на живой базе уронил бы весь бэкап.</li>
         </ul>
       </li>
 
-      <li class="stop later">
+      <li class="stop now" aria-current="step">
         <span class="dot" aria-hidden="true"></span>
         <h3>Ansible</h3>
-        <p class="meta">Сервер с нуля одной командой, повторный прогон ничего не меняет, декабрь</p>
+        <p class="meta"><span class="badge">Вы здесь</span>Сервер с нуля одной командой, декабрь</p>
+        <ul class="check">
+          <li>Inventory и первый ping до сервера<span class="sr-only"> — в работе</span></li>
+          <li>Первые задачи в режиме проверки: --check --diff<span class="sr-only"> — в работе</span></li>
+          <li>Роли под то, что сейчас настроено руками: SSH, ufw, fail2ban, nginx, Docker<span class="sr-only"> — в работе</span></li>
+          <li>Сервер с нуля одной командой, повторный прогон ничего не меняет<span class="sr-only"> — в работе</span></li>
+        </ul>
       </li>
 
       <li class="stop later">
@@ -351,11 +358,11 @@
     <h2 id="tools-title">Инструменты</h2>
     <dl class="stack">
       <dt>Работаю с ними</dt>
-      <dd>Linux (Ubuntu), bash, SSH, cron, Git и GitHub, ufw, fail2ban, nginx, Let's Encrypt, DNS, Cloudflare, Docker и Docker Compose, GitHub Actions, Trivy, hadolint, GHCR</dd>
+      <dd>Linux (Ubuntu), bash, SSH, cron, Git и GitHub, ufw, fail2ban, nginx, Let's Encrypt, DNS, Cloudflare, Docker и Docker Compose, GitHub Actions, Trivy, hadolint, GHCR, Prometheus, Alertmanager</dd>
       <dt>Изучаю сейчас</dt>
-      <dd>Prometheus, node-exporter, blackbox, Alertmanager. Сети: IP-адресация, подсети, маршрутизация</dd>
+      <dd>Ansible. Сети: IP-адресация, подсети, маршрутизация</dd>
       <dt>Дальше по маршруту</dt>
-      <dd>Ansible, GitLab CI, PostgreSQL, Kubernetes (k3s), Helm</dd>
+      <dd>GitLab CI, PostgreSQL, Kubernetes (k3s), Helm</dd>
     </dl>
   </section>
 
@@ -365,14 +372,14 @@
       <li>Облачный сервер на Ubuntu 24.04 LTS, который я настраиваю и обслуживаю сам.</li>
       <li>Сайт&nbsp;— один HTML-файл без JavaScript, внешних шрифтов и счётчиков. Его отдаёт nginx в Docker-контейнере, перед ним nginx на хосте: HTTPS, HTTP/2, IPv4 и IPv6.</li>
       <li>Каждый коммит в main сам доезжает до этой страницы: сборка, проверка Trivy, образ в GHCR, деплой с автооткатом. SHA коммита, который сейчас в проде, лежит в <a href="/version.txt">/version.txt</a>.</li>
-      <li>За сайтом следит Prometheus: blackbox каждые 15 секунд открывает его так, как открывает посетитель, по IPv4 и IPv6, и считает, сколько дней осталось сертификату.</li>
+      <li>За сайтом следит Prometheus: blackbox каждые 15 секунд открывает его так, как открывает посетитель, по IPv4 и IPv6, и считает, сколько дней осталось сертификату. Если сайт не отвечает больше минуты, Alertmanager шлёт письмо.</li>
     </ul>
     <p class="after-list">Конфиги и журнал каждого этапа лежат в <a href="https://github.com/13orisov/devops-journey">репозитории devops-journey</a>.</p>
   </section>
 
   <footer>
     <p>Связаться со мной проще всего в <a href="https://t.me/younglexus">Telegram</a>. Код и журнал — на <a href="https://github.com/13orisov">GitHub</a>.</p>
-    <p class="muted">Обновлено 11 декабря 2026 года.</p>
+    <p class="muted">Обновлено 14 декабря 2026 года.</p>
   </footer>
 
 </main>
