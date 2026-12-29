@@ -1,0 +1,15 @@
+---
+- name: Поставить утилиты
+  ansible.builtin.apt:
+    name: [jq, htop, ncdu, tree]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Предупреждение при входе на сервер
+  ansible.builtin.copy:
+    dest: /etc/motd
+    content: "Сервером управляет Ansible. Правки руками будут затёрты.\n"
+    owner: root
+    group: root
+    mode: "0644"
