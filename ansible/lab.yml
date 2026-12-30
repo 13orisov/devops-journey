@@ -1,0 +1,7 @@
+---
+- name: Чистый сервер одной командой
+  hosts: lab
+  become: true
+  roles:
+    - base
+    - web
